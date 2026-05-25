@@ -37,12 +37,18 @@ function Auth({onSession}) {
   const [loading,setLoading]=useState(false);
   async function submit(e){
     e.preventDefault(); setLoading(true); setMsg('');
-    const fn = mode==='login' ? supabase.auth.signInWithPassword : supabase.auth.signUp;
-    const {data,error} = await fn({email,password});
-    setLoading(false);
-    if(error) return setMsg(error.message);
-    if(data.session) onSession(data.session);
-    else setMsg('Check your email to confirm signup, or disable email confirmation in Supabase Auth settings.');
+    try {
+      const {data,error} = mode==='login'
+        ? await supabase.auth.signInWithPassword({email,password})
+        : await supabase.auth.signUp({email,password});
+      setLoading(false);
+      if(error) return setMsg(error.message);
+      if(data.session) onSession(data.session);
+      else setMsg('Check your email to confirm signup, or disable email confirmation in Supabase Auth settings.');
+    } catch (err) {
+      setLoading(false);
+      setMsg(err?.message || 'Something went wrong. Open the browser console for details.');
+    }
   }
   return h('div',{className:'min-h-screen flex items-center justify-center p-4'},
     h('form',{onSubmit:submit,className:'w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-xl'},
